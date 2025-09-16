@@ -1,0 +1,137 @@
+---
+title: "data-visualisatie-simple"
+author: "Dimitri Brosens"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## R Markdown
+
+
+# Installeer pakketten indien nodig
+
+```{r}
+##install.packages(c("finch", "dplyr", "ggplot2", "sf", "here"))   install.packages("rnaturalearth")
+##install.packages("rnaturalearthdata")
+```
+
+
+# Laad de bibliotheken
+```{r}
+library(finch)
+library(dplyr)
+library(ggplot2)
+library(sf)
+library(here)
+library(mapview)
+library(rnaturalearth)
+library(rnaturalearthdata)
+
+```
+
+
+# 1. Wijs je Darwin Core Archive toe (pas bestandsnaam aan)
+
+```{r}
+dwca_file <- here("data", "plantnet_VBP.zip")
+
+```
+
+
+# 2. Lees het Darwin Core Archive in
+
+```{r}
+dwca <- dwca_read(dwca_file, read = TRUE)
+```
+
+
+# 3. Bekijk welke tabellen erin zitten
+
+```{r}
+names(dwca$data)
+```
+
+
+# 4. Pak de occurrence-tabel
+
+```{r}
+occ <- dwca$data$occurrence
+
+```
+
+# Haal de shapefile van België op
+
+
+```{r}
+belgium <- ne_countries(scale = "medium", country = "Belgium", returnclass = "sf")
+```
+
+
+
+
+
+# 5. Maak een kaartje (als er coördinaten zijn)
+
+
+```{r}
+occ_sf <- occ %>%
+  filter(!is.na(decimalLatitude), !is.na(decimalLongitude)) %>%
+  st_as_sf(coords = c("decimalLongitude", "decimalLatitude"),
+           crs = 4326)
+
+```
+
+
+
+
+```{r}
+ggplot() +
+  borders("world", colour = "gray70", fill = "gray95") +
+  geom_sf(data = occ_sf, color = "red", size = 1, alpha = 0.6) +
+  theme_minimal() +
+  labs(title = "Waarnemingen uit DwC-A")
+```
+
+# Filter je occurrences binnen België (optioneel, als je enkel Belgische punten wil tonen)
+
+
+```{r}
+occ_be <- occ_sf[belgium, ]
+```
+
+# Plot enkel België
+```{r}
+ggplot() +
+  geom_sf(data = belgium, fill = "gray95", color = "gray70") +
+  geom_sf(data = occ_be, color = "red", size = 1, alpha = 0.6) +
+  theme_minimal() +
+  labs(title = "Waarnemingen in België")
+```
+
+
+
+
+# 5. Interactieve kaart met mapview
+```{r}
+mapview(occ_sf, zcol = "scientificName", legend = TRUE)
+```
+
+
+# 6. Voorbeeld: Top 10 soorten
+
+```{r}
+occ %>%
+  count(scientificName, sort = TRUE) %>%
+  top_n(10) %>%
+  ggplot(aes(x = reorder(scientificName, n), y = n)) +
+  geom_col(fill = "steelblue") +
+  coord_flip() +
+  labs(x = "Soort", y = "Aantal waarnemingen",
+       title = "Top 10 soorten in DwC-A")
+
+```
+
