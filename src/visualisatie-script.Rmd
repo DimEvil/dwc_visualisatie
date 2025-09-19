@@ -37,7 +37,7 @@ library(rnaturalearthdata)
 # 1. Wijs je Darwin Core Archive toe (pas bestandsnaam aan)
 
 ```{r}
-dwca_file <- here("data", "plantnet_VBP.zip")
+dwca_file <- here("data", "plantnet_VBP2.zip")
 
 ```
 
@@ -58,10 +58,22 @@ names(dwca$data)
 
 # 4. Pak de occurrence-tabel
 
-```{r}
+```{r eval=FALSE, include=FALSE}
 occ <- dwca$data$occurrence
 
 ```
+
+
+```{r}
+occ <- dwca_read(dwca_file, read = TRUE)$data$occurrence %>%
+  filter(!is.na(decimalLatitude), !is.na(decimalLongitude)) %>%
+  filter(decimalLatitude >= 49.5 & decimalLatitude <= 50.8,
+         decimalLongitude >= 2.5 & decimalLongitude <= 6.4)
+```
+
+
+
+
 
 # Haal de shapefile van België op
 
